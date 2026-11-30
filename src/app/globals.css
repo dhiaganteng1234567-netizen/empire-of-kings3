@@ -3924,3 +3924,98 @@ textarea:focus-visible {
 :root[data-layout="compact"] .system-card {
   min-height: 140px;
 }
+/* APPLICATION ERROR FALLBACK */
+
+.eok-error-screen {
+  min-height: 100vh;
+
+  display: flex;
+  flex-direction: column;
+
+  justify-content: center;
+  align-items: center;
+
+  padding: 25px;
+
+  background: #0a111c;
+  color: #e8e0d1;
+
+  text-align: center;
+}
+
+.eok-error-emblem {
+  width: 65px;
+  height: 65px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid #b99a59;
+  border-radius: 50%;
+
+  color: #e0c78e;
+
+  font-family: Georgia, serif;
+  font-size: 29px;
+}
+
+.eok-error-label {
+  margin-top: 24px;
+
+  color: #b99a59;
+
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.eok-error-screen h1 {
+  margin: 18px 0 8px;
+
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 400;
+}
+
+.eok-error-screen p {
+  max-width: 360px;
+
+  color: #8997a5;
+
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.eok-error-code {
+  margin-top: 10px;
+
+  color: #b99a59;
+
+  font-size: 9px;
+}
+
+.eok-error-screen button {
+  min-height: 43px;
+
+  margin-top: 25px;
+  padding: 0 24px;
+
+  border: 1px solid #b99a59;
+  background: #b99a59;
+
+  color: #101722;
+
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+
+  cursor: pointer;
+}
+
+.eok-error-version {
+  margin-top: 30px;
+
+  color: #8997a5;
+
+  font-size: 8px;
+  letter-spacing: 2px;
+  }
