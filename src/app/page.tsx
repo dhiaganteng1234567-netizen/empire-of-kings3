@@ -61,9 +61,7 @@ function PasswordField({
           type="button"
           className="password-toggle"
           aria-label={
-            visible
-              ? "Hide password"
-              : "Show password"
+            visible ? "Hide password" : "Show password"
           }
           onClick={onToggle}
         >
@@ -140,15 +138,19 @@ export default function AccountCenter({
       showNotice(
         "Account sign-in is not connected. No credentials were sent."
       );
-
       return;
     }
 
     if (view === "register") {
       const form = new FormData(event.currentTarget);
 
-      const password = String(form.get("register-password") ?? "");
-      const confirm = String(form.get("register-confirm") ?? "");
+      const password = String(
+        form.get("register-password") ?? ""
+      );
+
+      const confirm = String(
+        form.get("register-confirm") ?? ""
+      );
 
       if (password !== confirm) {
         showNotice("The passwords do not match.");
@@ -158,7 +160,6 @@ export default function AccountCenter({
       showNotice(
         "Registration is not connected. No account was created and no data was sent."
       );
-
       return;
     }
 
@@ -166,7 +167,6 @@ export default function AccountCenter({
       showNotice(
         "Password recovery is not connected. No reset email was sent."
       );
-
       return;
     }
 
@@ -174,15 +174,19 @@ export default function AccountCenter({
       showNotice(
         "Profile preview updated in this screen only. Changes were not saved."
       );
-
       return;
     }
 
     if (view === "security") {
       const form = new FormData(event.currentTarget);
 
-      const password = String(form.get("new-password") ?? "");
-      const confirm = String(form.get("confirm-new-password") ?? "");
+      const password = String(
+        form.get("new-password") ?? ""
+      );
+
+      const confirm = String(
+        form.get("confirm-new-password") ?? ""
+      );
 
       if (password !== confirm) {
         showNotice("The new passwords do not match.");
@@ -752,4 +756,4 @@ export default function AccountCenter({
       </section>
     </div>
   );
-  }
+}
