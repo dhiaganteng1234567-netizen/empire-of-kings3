@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -11,28 +10,63 @@ export default function ServiceWorkerRegister() {
 
     if (!("serviceWorker" in navigator)) {
       console.warn(
-        "[EMPIRE OF KINGS] Service Worker tidak didukung browser ini."
+        "[EOK] Browser does not support Service Worker."
       );
+
       return;
     }
 
-    navigator.serviceWorker
-      .register("/sw.js", {
-        scope: "/",
-        updateViaCache: "none"
-      })
-      .then((registration) => {
+    let cancelled = false;
+
+    async function registerWorker() {
+      try {
+        const registration =
+          await navigator.serviceWorker.register(
+            "/sw.js",
+            {
+              scope: "/",
+              updateViaCache: "none"
+            }
+          );
+
+        if (cancelled) return;
+
         console.info(
-          "[EMPIRE OF KINGS] Service Worker terdaftar.",
+          "[EOK] Service Worker registered:",
           registration.scope
         );
-      })
-      .catch((error) => {
+
+        await registration.update();
+
+      } catch (error) {
         console.error(
-          "[EMPIRE OF KINGS] Pendaftaran Service Worker gagal:",
+          "[EOK] Service Worker registration failed:",
           error
         );
-      });
+
+        // Kegagalan Service Worker tidak boleh
+        // menghentikan tampilan utama aplikasi.
+      }
+    }
+
+    if (document.readyState === "complete") {
+      void registerWorker();
+    } else {
+      window.addEventListener(
+        "load",
+        registerWorker,
+        { once: true }
+      );
+    }
+
+    return () => {
+      cancelled = true;
+
+      window.removeEventListener(
+        "load",
+        registerWorker
+      );
+    };
   }, []);
 
   return null;
