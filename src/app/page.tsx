@@ -1,747 +1,755 @@
-import BrowserStatus from "@/components/BrowserStatus";
+"use client";
 
-import { PROJECT } from "@/lib/project";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type FormEvent
+} from "react";
 
-export default function Home() {
+import AppIcon from "@/components/AppIcon";
+
+type AccountView =
+  | "login"
+  | "register"
+  | "reset"
+  | "profile"
+  | "security";
+
+type AccountCenterProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
+function PasswordField({
+  id,
+  label,
+  placeholder,
+  autoComplete,
+  visible,
+  onToggle,
+  required = true,
+  minLength
+}: {
+  id: string;
+  label: string;
+  placeholder: string;
+  autoComplete?: string;
+  visible: boolean;
+  onToggle: () => void;
+  required?: boolean;
+  minLength?: number;
+}) {
   return (
-    <main className="app-shell">
-      <div
-        className="ambient-light ambient-one"
-        aria-hidden="true"
-      />
+    <label className="form-field" htmlFor={id}>
+      <span className="field-label">{label}</span>
 
-      <div
-        className="ambient-light ambient-two"
-        aria-hidden="true"
-      />
+      <span className="password-input-wrap">
+        <AppIcon name="lock" size={16} />
 
-      {/* TOP NAVIGATION */}
+        <input
+          id={id}
+          name={id}
+          type={visible ? "text" : "password"}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          required={required}
+          minLength={minLength}
+        />
 
-      <header className="topbar">
-        <a
-          href="#top"
-          className="brand"
-          aria-label="Empire of Kings Home"
+        <button
+          type="button"
+          className="password-toggle"
+          aria-label={
+            visible
+              ? "Hide password"
+              : "Show password"
+          }
+          onClick={onToggle}
         >
-          <span className="brand-emblem">
-            <svg
-              viewBox="0 0 48 48"
-              fill="none"
-              aria-hidden="true"
-            >
-              <circle
-                cx="24"
-                cy="24"
-                r="21"
-                stroke="currentColor"
-                strokeWidth="1"
-                opacity=".65"
-              />
+          <AppIcon
+            name={visible ? "eye-off" : "eye"}
+            size={17}
+          />
+        </button>
+      </span>
+    </label>
+  );
+}
 
-              <path
-                d="M11 31 L16 14 L24 25 L32 14 L37 31 Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
+export default function AccountCenter({
+  open,
+  onClose
+}: AccountCenterProps) {
+  const [view, setView] = useState<AccountView>("login");
 
-              <path
-                d="M14 35 H34"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
 
-              <circle
-                cx="16"
-                cy="14"
-                r="2"
-                fill="currentColor"
-              />
+  const [notice, setNotice] = useState("");
 
-              <circle
-                cx="24"
-                cy="25"
-                r="2"
-                fill="currentColor"
-              />
+  const [displayName, setDisplayName] = useState("");
+  const [username, setUsername] = useState("");
+  const [description, setDescription] = useState("");
 
-              <circle
-                cx="32"
-                cy="14"
-                r="2"
-                fill="currentColor"
-              />
-            </svg>
-          </span>
+  const [avatarPreview, setAvatarPreview] = useState("");
 
-          <span className="brand-words">
-            <strong>EMPIRE</strong>
-            <span>OF KINGS</span>
-          </span>
-        </a>
+  useEffect(() => {
+    if (!open) return;
 
-        <div className="topbar-right">
-          <span className="topbar-status">
-            <span className="status-pulse" />
-            OFFLINE-FIRST PROJECT
-          </span>
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
 
-          <span className="topbar-divider" />
+    document.addEventListener("keydown", handleKeyDown);
 
-          <span className="version-label">
-            VER. {PROJECT.version}
-          </span>
-        </div>
-      </header>
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, onClose]);
 
-      {/* HERO */}
+  useEffect(() => {
+    if (!avatarPreview.startsWith("blob:")) return;
 
+    return () => {
+      URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
+
+  useEffect(() => {
+    if (open) {
+      setNotice("");
+      setView("login");
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  function showNotice(message: string) {
+    setNotice(message);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (view === "login") {
+      showNotice(
+        "Account sign-in is not connected. No credentials were sent."
+      );
+
+      return;
+    }
+
+    if (view === "register") {
+      const form = new FormData(event.currentTarget);
+
+      const password = String(form.get("register-password") ?? "");
+      const confirm = String(form.get("register-confirm") ?? "");
+
+      if (password !== confirm) {
+        showNotice("The passwords do not match.");
+        return;
+      }
+
+      showNotice(
+        "Registration is not connected. No account was created and no data was sent."
+      );
+
+      return;
+    }
+
+    if (view === "reset") {
+      showNotice(
+        "Password recovery is not connected. No reset email was sent."
+      );
+
+      return;
+    }
+
+    if (view === "profile") {
+      showNotice(
+        "Profile preview updated in this screen only. Changes were not saved."
+      );
+
+      return;
+    }
+
+    if (view === "security") {
+      const form = new FormData(event.currentTarget);
+
+      const password = String(form.get("new-password") ?? "");
+      const confirm = String(form.get("confirm-new-password") ?? "");
+
+      if (password !== confirm) {
+        showNotice("The new passwords do not match.");
+        return;
+      }
+
+      showNotice(
+        "Password management is not connected. No password was changed."
+      );
+    }
+  }
+
+  function handleAvatarChange(
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      showNotice("Please choose an image file.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      showNotice("Please choose an image smaller than 2 MB.");
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+
+    setAvatarPreview(preview);
+    setNotice("Profile image preview selected.");
+  }
+
+  function returnToLogin() {
+    setView("login");
+    setNotice("");
+  }
+
+  return (
+    <div
+      className="account-overlay"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <section
-        className="hero"
-        id="top"
+        className="account-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="account-title"
       >
-        <div className="hero-copy">
-          <div className="eyebrow">
-            <span className="eyebrow-line" />
-
-            GRAND STRATEGY
-            <span className="eyebrow-separator">/</span>
-            HISTORICAL SANDBOX
-          </div>
-
-          <h1>
-            Rewrite the
-            <br />
-
-            <em>course of history.</em>
-          </h1>
-
-          <p className="hero-description">
-            A world shaped by nations, economies,
-            governments, diplomacy, and the decisions
-            of those who lead them.
-
-            <br />
-
-            <strong>
-              History is the starting point.
-              Your decisions shape what comes next.
-            </strong>
-          </p>
-
-          <div className="hero-divider" />
-
-          <div className="hero-facts">
-            <div className="hero-fact">
-              <span className="fact-number">01</span>
-
-              <div>
-                <strong>Offline First</strong>
-
-                <span>
-                  Local world simulation
-                </span>
-              </div>
-            </div>
-
-            <div className="hero-fact">
-              <span className="fact-number">02</span>
-
-              <div>
-                <strong>Historical Scope</strong>
-
-                <span>
-                  WWI and WWII
-                </span>
-              </div>
-            </div>
-
-            <div className="hero-fact">
-              <span className="fact-number">03</span>
-
-              <div>
-                <strong>Alternate History</strong>
-
-                <span>
-                  Decisions change outcomes
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="hero-bottom">
-            <a
-              href="#project-scope"
-              className="text-link"
-            >
-              EXPLORE PROJECT
-
+        <div className="account-visual">
+          <div className="account-visual-mark">
+            <span className="account-mark-circle">
               <svg
-                viewBox="0 0 20 20"
+                viewBox="0 0 48 48"
                 fill="none"
                 aria-hidden="true"
               >
                 <path
-                  d="M3 10 H16 M10 4 L16 10 L10 16"
+                  d="M8 33 14 12 24 27 34 12 40 33Z"
                   stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
+                  strokeWidth="2"
                   strokeLinejoin="round"
                 />
-              </svg>
-            </a>
 
-            <span className="stage-label">
-              STAGE 01 / FOUNDATION
+                <path
+                  d="M12 38h24"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+              </svg>
+            </span>
+          </div>
+
+          <span className="account-overline">
+            EMPIRE OF KINGS
+          </span>
+
+          <h2>
+            Your identity.
+            <br />
+            <em>Your world.</em>
+          </h2>
+
+          <p>
+            Your account and profile settings will
+            belong to one consistent identity across
+            the experience.
+          </p>
+
+          <div className="account-visual-footer">
+            VERSION 0.0.1
+          </div>
+        </div>
+
+        <div className="account-main">
+          <div className="account-main-top">
+            <div>
+              <span className="section-eyebrow">
+                ACCOUNT CENTER
+              </span>
+
+              <h3 id="account-title">
+                {view === "login" && "Welcome back"}
+                {view === "register" && "Create account"}
+                {view === "reset" && "Recover password"}
+                {view === "profile" && "Profile settings"}
+                {view === "security" && "Security settings"}
+              </h3>
+            </div>
+
+            <button
+              type="button"
+              className="icon-button account-close"
+              onClick={onClose}
+              aria-label="Close account center"
+            >
+              <AppIcon name="close" />
+            </button>
+          </div>
+
+          {view === "login" && (
+            <>
+              <div className="account-tabs">
+                <button
+                  type="button"
+                  className="account-tab active"
+                >
+                  Sign in
+                </button>
+
+                <button
+                  type="button"
+                  className="account-tab"
+                  onClick={() => {
+                    setView("register");
+                    setNotice("");
+                  }}
+                >
+                  Create account
+                </button>
+              </div>
+
+              <form
+                className="account-form"
+                onSubmit={handleSubmit}
+              >
+                <label className="form-field">
+                  <span className="field-label">
+                    Email address
+                  </span>
+
+                  <span className="input-wrap">
+                    <AppIcon name="mail" size={16} />
+
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="name@example.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </span>
+                </label>
+
+                <PasswordField
+                  id="login-password"
+                  label="Password"
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  visible={showPassword}
+                  onToggle={() =>
+                    setShowPassword((value) => !value)
+                  }
+                />
+
+                <div className="form-extra-row">
+                  <label className="remember-option">
+                    <input type="checkbox" />
+                    <span>Remember me</span>
+                  </label>
+
+                  <button
+                    type="button"
+                    className="subtle-link"
+                    onClick={() => {
+                      setView("reset");
+                      setNotice("");
+                    }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  className="primary-action full-width"
+                >
+                  SIGN IN
+                  <AppIcon name="arrow-right" size={16} />
+                </button>
+              </form>
+
+              <button
+                type="button"
+                className="profile-preview-link"
+                onClick={() => {
+                  setView("profile");
+                  setNotice("");
+                }}
+              >
+                <AppIcon name="user" size={16} />
+                View profile settings interface
+              </button>
+            </>
+          )}
+
+          {view === "register" && (
+            <>
+              <div className="account-tabs">
+                <button
+                  type="button"
+                  className="account-tab"
+                  onClick={returnToLogin}
+                >
+                  Sign in
+                </button>
+
+                <button
+                  type="button"
+                  className="account-tab active"
+                >
+                  Create account
+                </button>
+              </div>
+
+              <form
+                className="account-form"
+                onSubmit={handleSubmit}
+              >
+                <label className="form-field">
+                  <span className="field-label">
+                    Username
+                  </span>
+
+                  <input
+                    className="plain-input"
+                    name="username"
+                    placeholder="Choose a username"
+                    minLength={3}
+                    maxLength={24}
+                    autoComplete="username"
+                    required
+                  />
+                </label>
+
+                <label className="form-field">
+                  <span className="field-label">
+                    Email address
+                  </span>
+
+                  <span className="input-wrap">
+                    <AppIcon name="mail" size={16} />
+
+                    <input
+                      type="email"
+                      name="email"
+                      placeholder="name@example.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </span>
+                </label>
+
+                <PasswordField
+                  id="register-password"
+                  label="Password"
+                  placeholder="Create a password"
+                  autoComplete="new-password"
+                  visible={showPassword}
+                  onToggle={() =>
+                    setShowPassword((value) => !value)
+                  }
+                  minLength={8}
+                />
+
+                <PasswordField
+                  id="register-confirm"
+                  label="Confirm password"
+                  placeholder="Repeat your password"
+                  autoComplete="new-password"
+                  visible={showConfirm}
+                  onToggle={() =>
+                    setShowConfirm((value) => !value)
+                  }
+                  minLength={8}
+                />
+
+                <button
+                  type="submit"
+                  className="primary-action full-width"
+                >
+                  CREATE ACCOUNT
+                  <AppIcon name="arrow-right" size={16} />
+                </button>
+              </form>
+
+              <p className="form-small-note">
+                Use a unique password and keep your
+                account credentials private.
+              </p>
+            </>
+          )}
+
+          {view === "reset" && (
+            <form
+              className="account-form account-reset-form"
+              onSubmit={handleSubmit}
+            >
+              <p className="account-intro">
+                Enter the email address associated
+                with your account.
+              </p>
+
+              <label className="form-field">
+                <span className="field-label">
+                  Email address
+                </span>
+
+                <span className="input-wrap">
+                  <AppIcon name="mail" size={16} />
+
+                  <input
+                    type="email"
+                    name="reset-email"
+                    placeholder="name@example.com"
+                    autoComplete="email"
+                    required
+                  />
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                className="primary-action full-width"
+              >
+                REQUEST PASSWORD RESET
+                <AppIcon name="arrow-right" size={16} />
+              </button>
+
+              <button
+                type="button"
+                className="subtle-link back-link"
+                onClick={returnToLogin}
+              >
+                Return to sign in
+              </button>
+            </form>
+          )}
+
+          {view === "profile" && (
+            <form
+              className="account-form profile-form"
+              onSubmit={handleSubmit}
+            >
+              <div className="profile-avatar-editor">
+                <div className="profile-avatar-large">
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Profile preview"
+                    />
+                  ) : (
+                    <AppIcon name="user" size={35} />
+                  )}
+                </div>
+
+                <label
+                  className="avatar-upload-button"
+                  htmlFor="avatar-upload"
+                >
+                  <AppIcon name="upload" size={15} />
+                  CHANGE PHOTO
+                </label>
+
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="visually-hidden"
+                  onChange={handleAvatarChange}
+                />
+              </div>
+
+              <label className="form-field">
+                <span className="field-label">
+                  Display name
+                </span>
+
+                <input
+                  className="plain-input"
+                  value={displayName}
+                  onChange={(event) =>
+                    setDisplayName(event.target.value)
+                  }
+                  placeholder="Your display name"
+                  maxLength={40}
+                />
+              </label>
+
+              <label className="form-field">
+                <span className="field-label">
+                  Username
+                </span>
+
+                <input
+                  className="plain-input"
+                  value={username}
+                  onChange={(event) =>
+                    setUsername(event.target.value)
+                  }
+                  placeholder="@username"
+                  maxLength={24}
+                />
+              </label>
+
+              <label className="form-field">
+                <span className="field-label">
+                  Profile description
+                </span>
+
+                <textarea
+                  className="plain-textarea"
+                  value={description}
+                  onChange={(event) =>
+                    setDescription(event.target.value)
+                  }
+                  placeholder="Write something about yourself..."
+                  maxLength={240}
+                  rows={3}
+                />
+              </label>
+
+              <button
+                type="submit"
+                className="primary-action full-width"
+              >
+                PREVIEW PROFILE CHANGES
+                <AppIcon name="check" size={16} />
+              </button>
+
+              <button
+                type="button"
+                className="subtle-link back-link"
+                onClick={() => {
+                  setView("security");
+                  setNotice("");
+                }}
+              >
+                <AppIcon name="lock" size={15} />
+                Password and security settings
+              </button>
+            </form>
+          )}
+
+          {view === "security" && (
+            <form
+              className="account-form"
+              onSubmit={handleSubmit}
+            >
+              <p className="account-intro">
+                Password controls for your account.
+              </p>
+
+              <PasswordField
+                id="current-password"
+                label="Current password"
+                placeholder="Current password"
+                autoComplete="current-password"
+                visible={showCurrent}
+                onToggle={() =>
+                  setShowCurrent((value) => !value)
+                }
+              />
+
+              <PasswordField
+                id="new-password"
+                label="New password"
+                placeholder="New password"
+                autoComplete="new-password"
+                visible={showNew}
+                onToggle={() =>
+                  setShowNew((value) => !value)
+                }
+                minLength={8}
+              />
+
+              <PasswordField
+                id="confirm-new-password"
+                label="Confirm new password"
+                placeholder="Repeat new password"
+                autoComplete="new-password"
+                visible={showConfirm}
+                onToggle={() =>
+                  setShowConfirm((value) => !value)
+                }
+                minLength={8}
+              />
+
+              <button
+                type="submit"
+                className="primary-action full-width"
+              >
+                PREVIEW PASSWORD CHANGE
+                <AppIcon name="key" size={16} />
+              </button>
+
+              <button
+                type="button"
+                className="subtle-link back-link"
+                onClick={() => {
+                  setView("reset");
+                  setNotice("");
+                }}
+              >
+                Reset password using email
+              </button>
+
+              <button
+                type="button"
+                className="subtle-link back-link"
+                onClick={() => {
+                  setView("profile");
+                  setNotice("");
+                }}
+              >
+                Return to profile settings
+              </button>
+            </form>
+          )}
+
+          {notice && (
+            <div
+              className="account-notice"
+              role="status"
+            >
+              <AppIcon name="info" size={17} />
+              <span>{notice}</span>
+            </div>
+          )}
+
+          <div className="account-security-foot">
+            <AppIcon name="shield" size={15} />
+
+            <span>
+              Account services are not connected.
+              No credentials or profile changes are transmitted.
             </span>
           </div>
         </div>
-
-        {/* CONCEPT MAP */}
-
-        <div className="hero-visual">
-          <div className="map-frame">
-            <div className="map-frame-top">
-              <span>
-                WORLD THEATRE
-              </span>
-
-              <span className="map-reference">
-                CONCEPT MAP / 001
-              </span>
-            </div>
-
-            <div className="map-container">
-              <svg
-                viewBox="0 0 700 430"
-                className="map-art"
-                role="img"
-                aria-label="Illustrative world map texture for the project identity"
-              >
-                <defs>
-                  <pattern
-                    id="mapGrid"
-                    width="32"
-                    height="32"
-                    patternUnits="userSpaceOnUse"
-                  >
-                    <path
-                      d="M32 0 H0 V32"
-                      fill="none"
-                      stroke="#8A9BA8"
-                      strokeWidth=".5"
-                      opacity=".2"
-                    />
-                  </pattern>
-
-                  <radialGradient id="mapLight">
-                    <stop
-                      offset="0"
-                      stopColor="#B69A63"
-                      stopOpacity=".18"
-                    />
-
-                    <stop
-                      offset="1"
-                      stopColor="#B69A63"
-                      stopOpacity="0"
-                    />
-                  </radialGradient>
-
-                  <linearGradient
-                    id="landColor"
-                    x1="0"
-                    y1="0"
-                    x2="1"
-                    y2="1"
-                  >
-                    <stop
-                      offset="0"
-                      stopColor="#657B83"
-                      stopOpacity=".8"
-                    />
-
-                    <stop
-                      offset="1"
-                      stopColor="#314B5D"
-                      stopOpacity=".65"
-                    />
-                  </linearGradient>
-                </defs>
-
-                <rect
-                  width="700"
-                  height="430"
-                  fill="url(#mapGrid)"
-                />
-
-                <ellipse
-                  cx="350"
-                  cy="210"
-                  rx="340"
-                  ry="240"
-                  fill="url(#mapLight)"
-                />
-
-                <g
-                  fill="none"
-                  stroke="#A0AFB5"
-                  strokeWidth=".8"
-                  opacity=".18"
-                >
-                  <ellipse
-                    cx="350"
-                    cy="210"
-                    rx="320"
-                    ry="155"
-                  />
-
-                  <ellipse
-                    cx="350"
-                    cy="210"
-                    rx="250"
-                    ry="155"
-                  />
-
-                  <ellipse
-                    cx="350"
-                    cy="210"
-                    rx="150"
-                    ry="155"
-                  />
-
-                  <path d="M30 210 H670" />
-
-                  <path d="M350 15 V405" />
-                </g>
-
-                {/* North America */}
-
-                <path
-                  d="
-                    M64 83
-                    L94 59
-                    L139 62
-                    L158 80
-                    L191 83
-                    L206 105
-                    L190 122
-                    L165 130
-                    L149 153
-                    L128 159
-                    L119 185
-                    L98 172
-                    L85 148
-                    L65 131
-                    L48 107
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1.2"
-                />
-
-                <path
-                  d="
-                    M136 177
-                    L156 192
-                    L167 219
-                    L157 244
-                    L170 271
-                    L155 307
-                    L143 296
-                    L135 266
-                    L119 246
-                    L112 214
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* South America */}
-
-                <path
-                  d="
-                    M181 274
-                    L206 281
-                    L226 306
-                    L220 338
-                    L207 361
-                    L198 396
-                    L181 374
-                    L170 341
-                    L163 311
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* Europe */}
-
-                <path
-                  d="
-                    M315 111
-                    L343 101
-                    L361 113
-                    L384 110
-                    L396 129
-                    L384 145
-                    L365 141
-                    L356 161
-                    L333 154
-                    L317 168
-                    L301 148
-                    L285 139
-                    L295 120
-                    Z
-                  "
-                  fill="#B99A59"
-                  fillOpacity=".64"
-                  stroke="#D7BE88"
-                  strokeWidth="1.3"
-                />
-
-                {/* Africa */}
-
-                <path
-                  d="
-                    M309 181
-                    L340 165
-                    L367 173
-                    L388 198
-                    L379 226
-                    L362 250
-                    L347 288
-                    L326 304
-                    L309 279
-                    L297 247
-                    L287 216
-                    L290 194
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* Asia */}
-
-                <path
-                  d="
-                    M389 91
-                    L425 70
-                    L468 72
-                    L495 84
-                    L530 79
-                    L574 96
-                    L618 91
-                    L648 115
-                    L629 137
-                    L596 144
-                    L570 168
-                    L545 164
-                    L520 187
-                    L492 177
-                    L474 159
-                    L449 165
-                    L433 150
-                    L411 147
-                    L395 127
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* India and Southeast Asia */}
-
-                <path
-                  d="
-                    M477 184
-                    L495 193
-                    L504 220
-                    L492 241
-                    L480 223
-                    L465 204
-                    Z
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                <path
-                  d="
-                    M526 203
-                    L550 205
-                    L563 221
-                    L551 235
-                    L529 229
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* Australia */}
-
-                <path
-                  d="
-                    M553 288
-                    L587 276
-                    L621 288
-                    L631 315
-                    L614 335
-                    L579 339
-                    L553 318
-                  "
-                  fill="url(#landColor)"
-                  stroke="#A5A888"
-                  strokeWidth="1"
-                />
-
-                {/* Decorative routes */}
-
-                <g
-                  fill="none"
-                  stroke="#D2B477"
-                  strokeWidth="1.2"
-                  strokeDasharray="5 7"
-                  opacity=".7"
-                >
-                  <path d="M180 134 Q255 63 345 123" />
-
-                  <path d="M350 129 Q460 75 557 116" />
-
-                  <path d="M350 153 Q390 217 475 212" />
-                </g>
-
-                {/* Points */}
-
-                <g>
-                  <circle
-                    cx="350"
-                    cy="128"
-                    r="8"
-                    fill="#D1B36E"
-                    opacity=".2"
-                  />
-
-                  <circle
-                    cx="350"
-                    cy="128"
-                    r="3"
-                    fill="#E5C986"
-                  />
-
-                  <circle
-                    cx="475"
-                    cy="210"
-                    r="3"
-                    fill="#E5C986"
-                  />
-
-                  <circle
-                    cx="180"
-                    cy="134"
-                    r="3"
-                    fill="#E5C986"
-                  />
-                </g>
-
-                {/* Labels */}
-
-                <g
-                  fill="#D4D2C5"
-                  fontSize="10"
-                  letterSpacing="3"
-                  opacity=".6"
-                >
-                  <text x="328" y="189">
-                    AFRICA
-                  </text>
-
-                  <text x="515" y="60">
-                    ASIA
-                  </text>
-
-                  <text x="76" y="49">
-                    NORTH AMERICA
-                  </text>
-                </g>
-              </svg>
-
-              <div className="map-overlay-top">
-                <span>GLOBAL</span>
-                <span>STRATEGIC VIEW</span>
-              </div>
-
-              <div className="map-overlay-bottom">
-                <span className="map-coordinate">
-                  HISTORICAL WORLD
-                </span>
-              </div>
-            </div>
-
-            <div className="map-frame-bottom">
-              <div>
-                <span className="map-caption-label">
-                  PROJECT FOCUS
-                </span>
-
-                <strong>
-                  GLOBAL HISTORY SIMULATION
-                </strong>
-              </div>
-
-              <span className="map-era">
-                1914 — 1945
-              </span>
-            </div>
-          </div>
-
-          <div className="visual-caption">
-            <span className="caption-mark" />
-
-            CONCEPTUAL CARTOGRAPHIC DESIGN
-          </div>
-        </div>
       </section>
-
-      {/* SCENARIO SCOPE */}
-
-      <section
-        className="scope-section"
-        id="project-scope"
-      >
-        <div className="section-label">
-          <span>01</span>
-          TEMPORARY SCENARIO SCOPE
-        </div>
-
-        <div className="scope-heading">
-          <div>
-            <h2>
-              Two eras.
-              <br />
-              <em>One world to reshape.</em>
-            </h2>
-          </div>
-
-          <p>
-            The first historical content packages
-            will focus exclusively on the two World
-            Wars. Each scenario will eventually have
-            its own historical database and starting
-            conditions.
-          </p>
-        </div>
-
-        <div className="scenario-grid">
-          {PROJECT.temporaryScenarioFamilies.map(
-            (scenario, index) => (
-              <article
-                className="scenario-card"
-                key={scenario.id}
-              >
-                <div className="scenario-number">
-                  0{index + 1}
-                </div>
-
-                <div className="scenario-content">
-                  <span className="scenario-kicker">
-                    HISTORICAL SCENARIO FAMILY
-                  </span>
-
-                  <h3>
-                    {scenario.title}
-                  </h3>
-
-                  <p>
-                    {scenario.id === "world-war-i"
-                      ? "A global historical setting focused on the First World War and its political, economic, and territorial changes."
-                      : "A global historical setting focused on the Second World War and the transformation of the international order."}
-                  </p>
-
-                  <div className="scenario-status">
-                    <span className="status-circle pending" />
-
-                    HISTORICAL DATA NOT YET LOADED
-                  </div>
-                </div>
-
-                <div className="scenario-symbol">
-                  {scenario.shortTitle}
-                </div>
-              </article>
-            )
-          )}
-        </div>
-      </section>
-
-      {/* FOUNDATION */}
-
-      <section
-        className="foundation-section"
-        id="foundation"
-      >
-        <div className="section-label">
-          <span>02</span>
-          TECHNICAL FOUNDATION
-        </div>
-
-        <div className="foundation-heading">
-          <div>
-            <h2>
-              Built for the
-              <br />
-              <em>long campaign.</em>
-            </h2>
-
-            <p>
-              A modular foundation designed for a
-              large historical simulation, with
-              local storage and offline functionality
-              at its core.
-            </p>
-          </div>
-
-          <div className="foundation-seal">
-            <span>PROJECT</span>
-            <strong>EOK</strong>
-            <span>EST. 0.0.1</span>
-          </div>
-        </div>
-
-        <BrowserStatus />
-      </section>
-
-      {/* FOOTER */}
-
-      <footer className="footer">
-        <div className="footer-brand">
-          <strong>EMPIRE OF KINGS</strong>
-
-          <span>
-            REWRITE THE COURSE OF HISTORY.
-          </span>
-        </div>
-
-        <div className="footer-center">
-          AN ORIGINAL GRAND STRATEGY PROJECT
-        </div>
-
-        <div className="footer-version">
-          {PROJECT.version}
-          <span className="footer-divider">/</span>
-          STAGE 01
-        </div>
-      </footer>
-    </main>
+    </div>
   );
-            }
+  }
