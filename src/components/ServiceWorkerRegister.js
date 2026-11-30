@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect } from "react";
@@ -12,7 +13,6 @@ export default function ServiceWorkerRegister() {
       console.warn(
         "[EMPIRE OF KINGS] Service Worker tidak didukung browser ini."
       );
-
       return;
     }
 
@@ -27,7 +27,7 @@ export default function ServiceWorkerRegister() {
           registration.scope
         );
       })
-      .catch((error: unknown) => {
+      .catch((error) => {
         console.error(
           "[EMPIRE OF KINGS] Pendaftaran Service Worker gagal:",
           error
